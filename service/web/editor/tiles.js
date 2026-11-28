@@ -28,7 +28,7 @@ function asset(p) {
 function describe(t) {
   function step(a) { return a.app ? a.app : a.webhook ? 'webhook ' + a.webhook : a.url ? a.url : a.delay != null ? 'wait ' + a.delay + ' ms' : ''; }
   if (t.actions && t.actions.length) { return t.actions.map(step).filter(Boolean).join(' → '); }
-  return [t.webhook && 'webhook ' + t.webhook, t.url, t.app].filter(Boolean).join(' → ');
+  return [].concat(t.url || [], t.webhook ? ['webhook ' + t.webhook] : [], t.app || []).join(' → ');
 }
 // How many tiles open LG Home.
 function homeCount() {

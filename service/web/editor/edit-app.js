@@ -10,7 +10,7 @@ function actionMode(t) {
     return 'steps';
   }
   if (t.app && t.webhook) { return 'both'; }
-  if (t.url) { return 'steps'; }
+  if (t.url && !t.app && !t.webhook) { return 'steps'; }
   if (t.webhook && !t.app) { return 'webhook'; }
   return 'app';
 }
@@ -30,7 +30,9 @@ function editTile(ci, ti, fresh) {
   var mode = actionMode(t), imode = iconMode(t);
   var appId = mode === 'both' ? (t.app || (t.actions && t.actions[1].app)) : (t.app || (t.actions && t.actions[0] && t.actions[0].app) || '');
   var hook = mode === 'both' ? (t.webhook || (t.actions && t.actions[0].webhook)) : (t.webhook || '');
-  var steps = t.actions ? JSON.stringify(t.actions, null, 2) : '[\n  { "webhook": "my_webhook" },\n  { "delay": 500 },\n  { "app": "netflix" }\n]';
+  var urls = mode === 'steps' ? '' : [].concat(t.url || []).join('\n');
+  var urlSteps = mode === 'steps' ? [].concat(t.url || []).map(function (u) { return { url: u }; }) : [];
+  var steps = (t.actions || urlSteps.length) ? JSON.stringify(urlSteps.concat(t.actions || []), null, 2) : '[\n  { "webhook": "my_webhook" },\n  { "delay": 500 },\n  { "app": "netflix" }\n]';
   var glyph = t.glyph || '', fsz = t.fs || 48, symbol = t.symbol || 'play', picture = t.icon || '', keepColours = !!t.colorIcon;
   var hasColour = !!t.color, colour = t.color || '#8b5cff';
 
@@ -40,8 +42,10 @@ function editTile(ci, ti, fresh) {
     var o = { name: nameIn.value.trim() };
     if (mode === 'app') { o.app = appId; }
     else if (mode === 'webhook') { o.webhook = hook; }
-    else if (mode === 'both') { o.actions = [{ webhook: hook }, { app: appId }]; }
+    else if (mode === 'both') { o.webhook = hook; o.app = appId; }
     else { try { o.actions = JSON.parse(stepsIn.value); } catch (e) { o.actions = null; } }
+    var ul = urlList();
+    if (mode !== 'steps' && ul.length) { o.url = ul.length === 1 ? ul[0] : ul; }
     if (hasColour) { o.color = colour; }
     if (imode === 'symbol') { o.symbol = symbol; o.noTvIcon = true; }
     else if (imode === 'text') { if (glyph) { o.glyph = glyph; } o.fs = fsz; o.noTvIcon = true; }
@@ -93,6 +97,16 @@ function editTile(ci, ti, fresh) {
         oninput: function (e) { hook = e.target.value.trim(); } }),
       h('div', { class: 'hint', text: 'Calls ' + (String(draft.settings.haUrl || 'http://homeassistant') + '/api/webhook/<id>') }));
   }
+  // The "also send" addresses, one per line.
+  function urlList() { return urls.split(/\s+/).filter(Boolean); }
+  function urlField() {
+    var ta = h('textarea', { id: 'f-urls', rows: 2, spellcheck: false, autocapitalize: 'off',
+      placeholder: 'e.g. http://192.168.1.50/select/HDMI%20input/set?option=HDMI%203',
+      oninput: function (e) { urls = e.target.value; } });
+    ta.value = urls;
+    return h('div', { class: 'field' }, h('label', { for: 'f-urls', text: 'Also send to (optional)' }), ta,
+      h('div', { class: 'hint', text: 'A POST to each address, one per line, as it opens. Handy for an ESPHome switch. If a .local name doesn’t work, use its IP address.' }));
+  }
   var actSeg = h('div', { class: 'seg' });
   var amodes = [['app', 'Open an app'], ['webhook', 'Webhook'], ['both', 'Webhook, then app'], ['steps', 'Steps']];
   amodes.forEach(function (m) { actSeg.appendChild(h('button', { type: 'button', text: m[1], onclick: function () { mode = m[0]; drawAction(); drawPreview(); drawIcon(); } })); });
@@ -106,6 +120,7 @@ function editTile(ci, ti, fresh) {
       actHost.appendChild(h('div', { class: 'field' }, h('label', { for: 'f-steps', text: 'Steps, in order (JSON)' }), stepsIn,
         h('div', { class: 'hint', text: 'Each step is { "app": "id" }, { "webhook": "id" }, { "url": "http://..." } or { "delay": ms }.' })));
     }
+    if (mode !== 'steps') { actHost.appendChild(urlField()); }
   }
   body.appendChild(h('div', { class: 'field' }, h('div', { class: 'label', text: 'What it does' }), actSeg));
   body.appendChild(actHost);
@@ -221,6 +236,7 @@ function editTile(ci, ti, fresh) {
     if (mode === 'app' && !o.app) { toast('Choose the app to open', true); return; }
     if ((mode === 'webhook' || mode === 'both') && !hook) { toast('Enter the webhook ID', true); return; }
     if (mode === 'both' && !appId) { toast('Choose the app to open', true); return; }
+    if (mode !== 'steps' && urlList().some(function (u) { return !/^https?:\/\/\S+$/i.test(u); })) { toast('Each address needs to start with http:// or https://', true); return; }
     if (mode === 'steps' && (!Array.isArray(o.actions) || !o.actions.length)) { toast('The steps aren’t valid JSON (a list of steps)', true); return; }
     if (ti >= 0) { c.tiles[ti] = o; } else { c.tiles.push(o); }
     if (target !== ci) {

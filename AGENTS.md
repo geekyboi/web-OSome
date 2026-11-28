@@ -264,7 +264,9 @@ This is the fiddliest part: read it before touching `startup/` or the start-up c
   (the screen saver blurs the page) and on the service's `activity` when the power state goes
   from `Screen Saver`/`Screen Off` back to `Active`. Both swallow a press that follows within 0.5 s.
 - **Webhook results are blind.** The TV can't read Home Assistant's status codes (no CORS),
-  so a wrong webhook id still says "Sent".
+  so a wrong webhook id still says "Sent". The same goes for a tile's `url:` (one address or
+  a list, POSTed before its other steps by `actionsFor` in `js/core/actions.js`; the editor's
+  "Also send to" box). `.local` names may not resolve on the TV, so docs suggest an IP.
 - **Don't make HA log failed logins.** Every 401 from Home Assistant raises an "invalid
   authentication" alert in HA (and can ban the TV's IP, which breaks webhooks too). The
   reachability dot asks for `/manifest.json` (no login), never `/api/`. A plugin that polls

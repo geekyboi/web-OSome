@@ -84,6 +84,20 @@ them again (e.g. after installing an app), use Settings → TV apps, or
 `ares-launch --device tv --listApp`. A wrong ID is easy to spot, because the app
 shows "Couldn't launch <name>".
 
+**Calling other devices as a tile opens.** Add `url:` to a tile (one address or a
+list) and the TV sends a POST to each one first, then carries on. For example, an
+ESPHome HDMI switch on HDMI 3:
+
+```js
+{ name: "Xbox", app: "com.webos.app.hdmi3",
+  url: "http://192.168.1.50/select/HDMI%20input/set?option=HDMI%203" }
+```
+
+In the phone editor it's the "Also send to" box. It doesn't hold up the launch, and if
+the device can't be reached you get "Couldn't reach <name>". The TV may not resolve
+`.local` names, so if that happens use the device's IP address (give it a fixed one in
+your router).
+
 **Webhook feedback.** The TV can tell you the request left, or that Home Assistant
 was unreachable. It cannot see HTTP status codes (that would need Home Assistant
 to send CORS headers), so a wrong webhook id still says "Sent".

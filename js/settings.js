@@ -64,9 +64,8 @@
         return a.app ? a.app : a.webhook ? 'webhook ' + a.webhook : a.url ? a.url : a.delay ? 'wait ' + a.delay + 'ms' : '';
       }).filter(Boolean).join(' → ');
     }
-    var bits = [];
+    var bits = [].concat(t.url || []);
     if (t.webhook) { bits.push('webhook ' + t.webhook); }
-    if (t.url) { bits.push(t.url); }
     if (t.app) { bits.push(t.app); }
     return bits.join(' → ');
   }

@@ -55,12 +55,20 @@ function checkHA() {
   );
 }
 
+// The host part of a URL (e.g. "hdmi-switch-1.local"), for error messages.
+function urlHost(u) {
+  var m = /^https?:\/\/([^\/?#]+)/i.exec(String(u || ''));
+  return m ? m[1] : 'the URL';
+}
+
 /* ---------------------------------------------------------------
    Actions
 ---------------------------------------------------------------- */
+// A tile's steps. url (one address or a list) is sent first, then its actions, or webhook then app.
 function actionsFor(tile) {
-  if (tile.actions && tile.actions.length) { return tile.actions; }
   var list = [];
+  [].concat(tile.url || []).forEach(function (u) { if (u) { list.push({ url: u }); } });
+  if (tile.actions && tile.actions.length) { return list.concat(tile.actions); }
   if (tile.webhook) { list.push({ webhook: tile.webhook }); }
   if (tile.app) { list.push({ app: tile.app, params: tile.params }); }
   return list;
@@ -106,7 +114,7 @@ function runActions(tile) {
       sentWebhooks++;
       sendWebhook(a, function (ok) {
         if (!ok) {
-          errors.push('Couldn’t reach Home Assistant');
+          errors.push('Couldn’t reach ' + (a.webhook ? 'Home Assistant' : urlHost(a.url)));
           if (launched) { toast(errors[0], true); }
         }
       });
