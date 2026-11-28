@@ -1,6 +1,6 @@
 {
   "id": "net.local.tvhome",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "vendor": "Home",
   "type": "web",
   "main": "index.html",
