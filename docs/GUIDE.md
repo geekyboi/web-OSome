@@ -179,6 +179,23 @@ that needs a webhook and then an HDMI input, and so on.
 3. On the TV, Settings → Home Assistant shows the list (it's re-read each time you
    pick that tab). Press OK on an entry to add it to the current section.
 
+Tiles added from the list stay linked to it, so after that you only edit the file.
+The TV re-reads it at start-up, each time you come back to TV Home, and every five
+minutes while it's in front, then:
+
+- updates linked tiles with the file's name, icon, colour and actions;
+- removes linked tiles whose entry you've deleted from the file;
+- puts linked tiles in the file's order (they keep their places among your other tiles);
+- adds an entry that has `section: "Gaming"` (a section's name or id) to that section
+  if it isn't there yet, making the section if there isn't one by that name. Entries
+  without `section` are only offered in Settings, for you to add where you like.
+
+Give each entry an `id` (e.g. `id: "switch2"`) so you can rename it in the file
+without the TV losing track of it. Without one, its name is used. A tile added before
+linking existed is linked by its name. If the file can't be read (Home Assistant is
+down, or there's a typing mistake in it), the TV leaves the tiles as they are, and
+Settings → Home Assistant tells you what's wrong.
+
 The file is loaded as a script (`window.TVHOME_APPS = [...]`), which is what lets the
 TV read it without any CORS settings in Home Assistant. To use a different path, set
 `homeAssistant.appsList` in `config.js`. A `.json` URL works too, but then Home

@@ -33,7 +33,7 @@ Everything works without the service, with fewer features: the app falls back to
 |---|---|
 | `index.html` | The page. Its `<script>` tags set the load order. |
 | `js/config.js` | Default apps, categories and settings. Heavily commented. |
-| `js/core/` | The launcher, one job per file: `util`, `layout` (saved layout), `luna` (TV API calls), `actions` (launch apps, webhooks), `tv-icons`, `service-link`, `plugins` (tile loader), `dock` (the rows of tiles), `glass` (background and frosted panels), `tone` (light or dark text), `main` (start-up, remote input, idle dim). |
+| `js/core/` | The launcher, one job per file: `util`, `layout` (saved layout), `luna` (TV API calls), `actions` (launch apps, webhooks), `tv-icons`, `service-link`, `ha-apps` (the Home Assistant apps list, and keeping tiles linked to it in line), `plugins` (tile loader), `dock` (the rows of tiles), `glass` (background and frosted panels), `tone` (light or dark text), `main` (start-up, remote input, idle dim). |
 | `js/settings.js`, `js/settings-sources.js` | The Settings screen on the TV (red button), and where it finds apps to add. |
 | `js/bgdraw.js`, `js/qr.js` | Background drawing, and a QR code generator. |
 | `plugins/<id>/` | The tiles around the dock: clock, greeting, weather, calendar, bins, nowplaying. |
@@ -45,7 +45,7 @@ Everything works without the service, with fewer features: the app falls back to
 | `.github/workflows/release.yml` | The only workflow: a `v*` tag builds and publishes a release and the Homebrew Channel repo. |
 | `tools/lean/` | `build.sh`: a lean copy and package with the diagnostics left out (code between `diag:start` and `diag:end`, and lines ending in `// diag`), and no tools or docs. |
 | `tools/hbrepo/` | `make-repo.js`: the Homebrew Channel repository (`apps.json` + manifest) for a release. The release workflow publishes it to GitHub Pages. |
-| `home-assistant/` | Example automations, and an optional extra-apps list kept in Home Assistant. |
+| `home-assistant/` | Example automations, and an optional apps list kept in Home Assistant (tiles added from it follow the file). |
 
 **The browser files share one global scope.** There are no modules: each file is a plain
 `<script>`, and a function in one file can call one in another as long as it's loaded

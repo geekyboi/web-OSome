@@ -40,6 +40,7 @@ function editTile(ci, ti, fresh) {
   var preview = h('div', { class: 'previews' });
   function current() {
     var o = { name: nameIn.value.trim() };
+    if (t.ha) { o.ha = t.ha; }   // still linked to the Home Assistant list, which wins when it changes
     if (mode === 'app') { o.app = appId; }
     else if (mode === 'webhook') { o.webhook = hook; }
     else if (mode === 'both') { o.webhook = hook; o.app = appId; }

@@ -61,6 +61,8 @@ function cleanTile(t) {
   if (str(t.icon, 300) && /^(files\/[A-Za-z0-9._-]+|assets\/[A-Za-z0-9._\/-]+|https?:\/\/\S+)$/.test(t.icon) && t.icon.indexOf('..') < 0) { o.icon = t.icon; }
   if (t.colorIcon === true) { o.colorIcon = true; }
   if (t.noTvIcon === true) { o.noTvIcon = true; }
+  // linked to an entry in the Home Assistant apps list (js/core/ha-apps.js), which keeps it up to date
+  if (str(t.ha, 100)) { o.ha = t.ha; }
   return o;
 }
 // Check the settings, keeping only known ones (plugins' settings are checked by the plugins).

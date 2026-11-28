@@ -40,7 +40,7 @@ from the app to Home Assistant.
 | `net.local.tvhome.service/*` | App | Subscribed | Yes |
 | HTTP on port 8419 | Phone editor, app (art, images) | On demand | Yes |
 | Home Assistant `/api/webhook/…` | App | OK on a webhook tile | No |
-| Home Assistant `/local/tvhome-apps.js` | App Settings | Opening that tab | No |
+| Home Assistant `/local/tvhome-apps.js` | App Settings, `js/core/ha-apps.js` | Opening that tab; start-up, each return to TV Home, every 5 min while in front | No |
 | Home Assistant `/api/states`, `/api/calendars` | Service, bins plugin | Every 30 min | Yes |
 | MusicCast `/YamahaExtendedControl/v1` | Service, now-playing plugin | 3 s playing, 8 s idle, only while home is showing | Yes |
 | Open-Meteo forecast and geocoding | Service, weather plugin | Every 15 min | Yes |
