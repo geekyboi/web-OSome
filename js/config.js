@@ -13,7 +13,10 @@
      { webhook: "my_webhook_id" }       POST to  <homeAssistant.url>/api/webhook/<id>
      { url: "http://..." }              POST to a full URL instead (no HA base needed)
      { delay: 500 }                     wait (ms) before the next step
-   Shorthand: a tile may carry  app:  and/or  webhook:  directly.
+   Shorthand: a tile may carry  app:  and/or  webhook:  directly, and
+     url: "http://..."  (or a list) to POST there first, e.g. to switch an
+     ESPHome HDMI switch as the input opens. If a  .local  name doesn't
+     work on your TV, use the device's IP address instead.
    Longer sequences go in  actions: [ ... ]  and run in order.
    Webhooks are fired immediately and do not hold up the app launch.
 

@@ -41,6 +41,11 @@ function cleanTile(t) {
   if (!t || typeof t !== 'object') { throw new Error('An app entry is not valid.'); }
   var o = cleanStep(t) || {};
   delete o.delay;
+  // url on a tile may be a list: each is sent when the tile is opened (see actionsFor in js/core/actions.js)
+  if (Array.isArray(t.url)) {
+    var urls = t.url.slice(0, 5).filter(function (u) { return str(u, 500) && /^https?:\/\//i.test(u); });
+    if (urls.length > 1) { o.url = urls; } else if (urls.length) { o.url = urls[0]; }
+  }
   var name = str(t.name, 60);
   if (!name || !name.trim()) { throw new Error('Every app needs a name.'); }
   o.name = name.trim();
