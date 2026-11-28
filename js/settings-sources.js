@@ -181,62 +181,16 @@
     });
   }
 
-  var TILE_FIELDS = ['name', 'app', 'params', 'webhook', 'url', 'method', 'data', 'actions', 'delay', 'noTvIcon',
-    'color', 'glyph', 'fs', 'symbol', 'icon', 'colorIcon'];
-
-  function cleanTile(t) {
-    if (!t || typeof t !== 'object' || !t.name) { return null; }
-    if (!(t.app || t.webhook || t.url || (t.actions && t.actions.length))) { return null; }
-    var out = {};
-    TILE_FIELDS.forEach(function (f) { if (t[f] != null) { out[f] = t[f]; } });
-    out.name = String(out.name);
-    return out;
-  }
-
-  function haListUrl() {
-    var path = HA.appsList || '/local/tvhome-apps.js';
-    if (/^https?:\/\//i.test(path)) { return path; }
-    return String(HA.url || '').replace(/\/+$/, '') + (path.charAt(0) === '/' ? '' : '/') + path;
-  }
-
-  /* The Home Assistant list is loaded as a script (window.TVHOME_APPS = [...]).
-     A script tag isn't subject to CORS, so Home Assistant needs no extra settings.
-     A .json URL is fetched instead, which does need CORS allowed in Home Assistant. */
+  /* The Home Assistant list (js/core/ha-apps.js). Tiles added from it stay linked to it,
+     so later changes to the file show up on the TV by themselves. */
   function loadHaApps(cb) {
-    var url = haListUrl();
-    var bust = (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now();
-    function done(list) {
-      if (list && !Array.isArray(list) && list.apps) { list = list.apps; }
-      if (!Array.isArray(list)) { cb('The list at ' + url + ' isn’t an array of apps.'); return; }
-      var out = [];
-      list.forEach(function (t) { var c = cleanTile(t); if (c) { out.push(c); } });
-      if (!out.length) { cb('The list at ' + url + ' has no usable entries (each needs a name and an app, webhook or actions).'); return; }
-      cb(null, out, 'From Home Assistant (' + (HA.appsList || '/local/tvhome-apps.js') + ')');
-    }
-    if (/\.json(\?|$)/i.test(url)) {
-      fetch(url + bust, { mode: 'cors', cache: 'no-store' })
-        .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
-        .then(done, function (e) { cb('Couldn’t read ' + url + ' (' + e.message + '). A .json list needs CORS; a .js list doesn’t.'); });
-      return;
-    }
-    try { delete window.TVHOME_APPS; } catch (e) { window.TVHOME_APPS = undefined; }
-    var s = document.createElement('script');
-    var finished = false;
-    var timer = setTimeout(function () { finish('Timed out loading ' + url); }, 6000);
-    function finish(err) {
-      if (finished) { return; }
-      finished = true;
-      clearTimeout(timer);
-      if (s.parentNode) { s.parentNode.removeChild(s); }
+    haFetchList(function (err, list) {
       if (err) { cb(err); return; }
-      var list = window.TVHOME_APPS;
-      try { delete window.TVHOME_APPS; } catch (e) { window.TVHOME_APPS = undefined; }
-      done(list);
-    }
-    s.onload = function () { finish(null); };
-    s.onerror = function () { finish('Couldn’t load ' + url + '. Check the file is in Home Assistant’s www folder.'); };
-    s.src = url + bust;
-    document.head.appendChild(s);
+      var out = [];
+      list.forEach(function (t) { var c = haCleanTile(t); if (c) { out.push(c); } });
+      if (!out.length) { cb('The list at ' + haListUrl() + ' has no usable entries (each needs a name and an app, webhook, url or actions).'); return; }
+      cb(null, out, 'From Home Assistant (' + (HA.appsList || '/local/tvhome-apps.js') + '). Changes to that file show up here by themselves.');
+    });
   }
 
   var SOURCES = [

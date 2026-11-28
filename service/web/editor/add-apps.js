@@ -95,7 +95,12 @@ function loadHa(done) {
     if (s.parentNode) { s.parentNode.removeChild(s); }
     var list = window.TVHOME_APPS;
     if (err || !Array.isArray(list)) { haError = err || ('No list found at ' + url); haApps = []; }
-    else { haApps = list.filter(function (t) { return t && t.name && (t.app || t.webhook || t.url || (t.actions && t.actions.length)); }); haError = null; }
+    else {
+      // each is linked to its entry (by id, or else name), so the TV keeps it in line with the file
+      haApps = list.filter(function (t) { return t && t.name && (t.app || t.webhook || t.url || (t.actions && t.actions.length)); })
+        .map(function (t) { var o = clone(t); o.ha = String(t.id != null ? t.id : t.name); delete o.id; delete o.section; return o; });
+      haError = null;
+    }
     done();
   }
   s.onload = function () { end(null); };

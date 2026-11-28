@@ -147,6 +147,7 @@ function onReturn(toStart) {
     else { focusTile(cur.c, cur.i); }   // back from an app: where you left it
   }
   setTimeout(checkHA, 500);   // after the screen is back, so it doesn't hold up the first frame
+  setTimeout(function () { syncHaApps(15000); }, 1500);   // the Home Assistant apps list may have changed
   try { if (window.PalmSystem && window.PalmSystem.activate) { window.PalmSystem.activate(); } } catch (e) { /* ignore */ }
 }
 var shownAt = 0;   // when TV Home last came back to the front
@@ -332,14 +333,14 @@ function init() {
   placeGear();
   wake();
   loadBackground();
-  setInterval(function () { if (!document.hidden) { checkHA(); } }, 60000);
+  setInterval(function () { if (!document.hidden) { checkHA(); syncHaApps(5 * 60000); } }, 60000);
   discoverPlugins();
   connectService();
   guardHold();
   liftHold();
   // Extras wait until the TV has calmed down: just after switch-on LG's own start-up keeps it busy
   // for a minute or so, and these would only compete with the screen and the remote.
-  whenQuiet(function () { checkHA(); syncIcons(false); registerInput(); });
+  whenQuiet(function () { checkHA(); syncHaApps(0); syncIcons(false); registerInput(); });
 }
 
 // Run fn once the screen has drawn smoothly (no frame over 60 ms apart) for a second, or after a minute.
