@@ -107,7 +107,8 @@
   function loadInputs(cb) {
     T.luna('luna://com.webos.service.eim/getAllInputStatus', {}, function (res) {
       var devs = (res && res.returnValue !== false && res.devices) || [];
-      devs = devs.filter(function (d) { return d && d.appId && d.label; })
+      // TV Home adds itself as an input (main.js registerInput) so it can be the start-up source
+      devs = devs.filter(function (d) { return d && d.appId && d.label && d.appId !== SELF_ID; })
         .sort(function (a, b) { return (a.port || 0) - (b.port || 0); });
       if (!devs.length) {
         cb(null, INPUTS.map(clone), res && res.preview ? '' : 'The TV didn’t list its inputs, so these are the standard ones.');

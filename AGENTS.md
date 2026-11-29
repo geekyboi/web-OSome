@@ -185,6 +185,9 @@ This is the fiddliest part: read it before touching `startup/` or the start-up c
   opens pass `{ guard: <unix time> }`. TV Home is black and ignores presses for 2.5 s from when the
   standby preload is first shown, or from a guarded open (`guardHold` in `main.js`), so the user can't open an app before the watcher trusts it. A new watcher stops leftover copies of itself, and one started by hand on a TV that's
   been up over 10 minutes leaves the screen alone.
+- **TV Home as an input:** `registerInput()` in `main.js` adds TV Home to LG's inputs (EIM
+  `addDevice`) so *Last source* can start on it. Anything that lists inputs (Settings' *TV
+  inputs*, the editor's *Add an app*) must filter out `net.local.tvhome`.
 - **Standby preload:** LG closes TV Home on standby, so the watcher loads it again hidden
   (switching on is then ~0.4 s, not 2-5 s). LG sometimes closes it a second time, so it
   re-checks every 10 s, up to 3 loads. `touch /home/root/tvhome-no-preload` turns it off.
