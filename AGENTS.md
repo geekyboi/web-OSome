@@ -193,7 +193,7 @@ This is the fiddliest part: read it before touching `startup/` or the start-up c
   and, under `MEM_LOW_MB`, closes the background app seen in front longest ago, one per 30 s.
   `standby_tidy` closes background apps at standby except the last-used one (LG resumes it).
   Both use `closeByAppId`, skip `com.webos.*`/`com.lge.*`/`com.palm.*`/`org.webosbrew.*`, TV Home and
-  `KEEP_APPS` (music). `touch /home/root/tvhome-no-tidy` turns both off. The owner doesn't want
+  `KEEP_APPS` (empty by default: on this TV apps stop playing once another app is in front). `touch /home/root/tvhome-no-tidy` turns both off. The owner doesn't want
   the TV sent to standby automatically: don't add that.
 - **Last app:** on a wake LG's cover (`com.webos.app.cpcover`, bootd "Cover App" action) starts
   the app that was in front before standby (newest in surface-manager's recents) ~1-2 s before

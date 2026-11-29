@@ -284,7 +284,7 @@ The watcher also keeps memory free for the app you're using. When the TV has les
 400 MB free (`MEM_LOW_MB`), it closes the background app you used longest ago, one every
 30 seconds. At standby (`STANDBY_TIDY=1`) it closes background apps except the one you used
 last, which LG reopens at switch-on. It never closes the app in front, LG's own apps, or
-`KEEP_APPS` (Spotify and BBC Sounds, so music keeps playing). Turn both off with
+apps listed in `KEEP_APPS`. Turn both off with
 `touch /home/root/tvhome-no-tidy`.
 
 - **Settings** are at the top of `startup/autostart.sh`: the delays (0 by default),

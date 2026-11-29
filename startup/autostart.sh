@@ -28,7 +28,7 @@ MEM_LOW_MB=400     # when the TV has less than this much RAM free, close the bac
                    # one used last, LG's own apps or KEEP_APPS. 0 = off.
 STANDBY_TIDY=1     # 1 = at standby, close background apps except the one used last (LG resumes
                    # that one at switch-on) and KEEP_APPS. 0 = off.
-KEEP_APPS="spotify-beehive bbc.sounds.1.0"   # never closed (e.g. music that plays with the screen off)
+KEEP_APPS=""       # app ids never closed, space-separated (e.g. one that plays in the background)
 # Both are also off while /home/root/tvhome-no-tidy exists.
 # (LG's background services run at low priority just after a full start: see calm-boot.sh.)
 
