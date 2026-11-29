@@ -23,10 +23,18 @@ STANDBY_PRELOAD=1  # 1 = when the TV goes to standby, load TV Home again hidden 
                    # LG's Quick Start+ has closed it, so switching on is a quick relaunch (~0.4 s)
                    # rather than a fresh start (~2-5 s). 0 = off. Also off while
                    # /home/root/tvhome-no-preload exists.
+MEM_LOW_MB=400     # when the TV has less than this much RAM free, close the background app used
+                   # longest ago (one every 30 s until it's back above). Never the app in front, the
+                   # one used last, LG's own apps or KEEP_APPS. 0 = off.
+STANDBY_TIDY=1     # 1 = at standby, close background apps except the one used last (LG resumes
+                   # that one at switch-on) and KEEP_APPS. 0 = off.
+KEEP_APPS="spotify-beehive bbc.sounds.1.0"   # never closed (e.g. music that plays with the screen off)
+# Both are also off while /home/root/tvhome-no-tidy exists.
 # (LG's background services run at low priority just after a full start: see calm-boot.sh.)
 
 LOG=/tmp/tvhome-autostart.log      # cleared when the TV restarts
 PIDF=/tmp/tvhome-autostart.pid
+RECENT=/tmp/tvhome-autostart.recent   # "<unix time> <app id>", when each app was last seen in front
 STATEF=/tmp/tvhome-autostart.state
 LUNA=${LUNA_SEND:-luna-send}
 
@@ -125,6 +133,70 @@ preload_hidden() {
   done
 }
 
+# Memory: TV Home can't free other apps' RAM, but it can close the ones you've stopped using.
+# With less than ~400 MB free, going back to an app or TV Home takes about twice as long
+# (measured Nov 2026), because the TV is swapping. Apps are closed the normal way
+# (closeByAppId), the same as the TV does itself; LG's system processes are never touched.
+closable() {   # $1 = app id: a third-party app that isn't TV Home or in KEEP_APPS
+  case "$1" in
+    ""|"$APP"|com.webos.*|com.lge.*|com.palm.*|org.webosbrew.*|airplay) return 1 ;;
+  esac
+  for k in $KEEP_APPS; do [ "$k" = "$1" ] && return 1; done
+  return 0
+}
+running_apps() {
+  $LUNA -n 1 luna://com.webos.applicationManager/running '{}' </dev/null 2>/dev/null |
+    sed 's/"id" *: *"/\n@/g' | sed -n 's/^@\([^"]*\)".*/\1/p'
+}
+seen_at() { sed -n "s/^\([0-9]*\) $1\$/\1/p" "$RECENT" 2>/dev/null | tail -n 1; }
+note_front() {   # remember when this app was last in front
+  [ -n "$1" ] || return
+  { grep -v " $1\$" "$RECENT" 2>/dev/null; echo "$(date +%s) $1"; } > "$RECENT.tmp" && mv "$RECENT.tmp" "$RECENT"
+}
+last_used() {    # the closable app seen in front most recently
+  sort -n "$RECENT" 2>/dev/null | while read -r t a; do closable "$a" && echo "$a"; done | tail -n 1
+}
+close_app() {
+  log "$2: closing $1"
+  $LUNA -n 1 luna://com.webos.applicationManager/closeByAppId "{\"id\":\"$1\"}" </dev/null >/dev/null 2>&1 ||
+    log "close $1 failed"
+}
+mem_free_mb() { sed -n 's/^MemAvailable: *\([0-9]*\).*/\1/p' /proc/meminfo | awk '{print int($1/1024)}'; }
+
+# Every 15 s while the TV is on: note the app in front, and if RAM is low close the background
+# app that was in front longest ago (never seen in front counts as oldest).
+mem_watch() {
+  n=0
+  while :; do
+    sleep 15; n=$((n+1))
+    case "$(cat "$STATEF" 2>/dev/null)" in Active|"Screen Saver") ;; *) continue ;; esac
+    fg=$(foreground); note_front "$fg"
+    [ "$MEM_LOW_MB" -gt 0 ] && [ $((n % 2)) = 0 ] || continue   # memory every 30 s
+    [ -f /home/root/tvhome-no-tidy ] && continue
+    [ "$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)" -gt 180 ] || continue   # not during start-up
+    free=$(mem_free_mb); [ -n "$free" ] && [ "$free" -lt "$MEM_LOW_MB" ] || continue
+    keep=$(last_used)
+    pick=""; pt=""
+    for a in $(running_apps); do
+      closable "$a" && [ "$a" != "$fg" ] && [ "$a" != "$keep" ] || continue
+      t=$(seen_at "$a"); t=${t:-0}
+      if [ -z "$pt" ] || [ "$t" -lt "$pt" ]; then pick=$a; pt=$t; fi
+    done
+    [ -n "$pick" ] && close_app "$pick" "low memory (${free} MB free)"
+  done
+}
+
+# At standby, close the background apps you aren't coming back to. LG resumes the app used last
+# at switch-on, so that one stays (closing it was tried: a cold start behind LG's cover looks worse).
+standby_tidy() {
+  [ -f /home/root/tvhome-no-tidy ] && return
+  keep=$(last_used)
+  for a in $(running_apps); do
+    was_off "$(cat "$STATEF" 2>/dev/null)" || return   # switched back on
+    closable "$a" && [ "$a" != "$keep" ] && close_app "$a" "standby"
+  done
+}
+
 # Copies of this script left over from an earlier start (e.g. the loop's subshell outliving a
 # killed watcher) would act on power changes too. Stop any that aren't this one or its children.
 stop_leftovers() {
@@ -168,6 +240,8 @@ stop_leftovers
 # usually already done by TV Home's service, which starts earlier
 sh "$(dirname "$0")/calm-boot.sh" &
 
+mem_watch &
+
 while true; do
   # Stream power-state changes. If the subscription drops (e.g. during start-up, before the
   # service is ready, or if it restarts), wait and subscribe again.
@@ -185,6 +259,7 @@ while true; do
     fi
     if [ "$STANDBY_PRELOAD" = 1 ] && [ -n "$last" ] && was_off "$st" && ! was_off "$last"; then
       preload_hidden &
+      [ "$STANDBY_TIDY" = 1 ] && standby_tidy &
     fi
   done
   sleep 5

@@ -40,7 +40,7 @@ Everything works without the service, with fewer features: the app falls back to
 | `example-plugins/hello/` | The smallest working plugin. Not loaded; copy it into `plugins/` to try it. |
 | `service/service.js`, `service/lib/` | The service: `http` (editor and API), `auth` (password, cookies), `layout`, `plugins`, `luna`, `power` (pauses while the TV is off or another app is in front), `homeassistant`. |
 | `service/web/editor/` | The phone editor, one file per part. |
-| `startup/` | Rooted TVs, run from a Homebrew Channel `init.d` hook: `install.sh`/`uninstall.sh` (the hook), `autostart.sh` (power watcher: opens TV Home at power-on and wake, preloads it in standby), `calm-boot.sh` (LG's background services at low priority for 2 minutes after a full start). |
+| `startup/` | Rooted TVs, run from a Homebrew Channel `init.d` hook: `install.sh`/`uninstall.sh` (the hook), `autostart.sh` (power watcher: opens TV Home at power-on and wake, preloads it in standby, closes old background apps when RAM is low and at standby), `calm-boot.sh` (LG's background services at low priority for 2 minutes after a full start). |
 | `tools/perf/` | RAM, CPU and start-up time logging on the TV, a launch benchmark and a report (see its README). |
 | `.github/workflows/release.yml` | The only workflow: a `v*` tag builds and publishes a release and the Homebrew Channel repo. |
 | `tools/lean/` | `build.sh`: a lean copy and package with the diagnostics left out (code between `diag:start` and `diag:end`, and lines ending in `// diag`), and no tools or docs. |
@@ -188,6 +188,13 @@ This is the fiddliest part: read it before touching `startup/` or the start-up c
 - **Standby preload:** LG closes TV Home on standby, so the watcher loads it again hidden
   (switching on is then ~0.4 s, not 2-5 s). LG sometimes closes it a second time, so it
   re-checks every 10 s, up to 3 loads. `touch /home/root/tvhome-no-preload` turns it off.
+- **Memory tidy:** with under ~400 MB free, warm opens take about twice as long (Nov 2026 logs:
+  TV Home 0.45 s vs 1 s). `mem_watch` notes the app in front every 15 s (`/tmp/tvhome-autostart.recent`)
+  and, under `MEM_LOW_MB`, closes the background app seen in front longest ago, one per 30 s.
+  `standby_tidy` closes background apps at standby except the last-used one (LG resumes it).
+  Both use `closeByAppId`, skip `com.webos.*`/`com.lge.*`/`com.palm.*`/`org.webosbrew.*`, TV Home and
+  `KEEP_APPS` (music). `touch /home/root/tvhome-no-tidy` turns both off. The owner doesn't want
+  the TV sent to standby automatically: don't add that.
 - **Last app:** on a wake LG's cover (`com.webos.app.cpcover`, bootd "Cover App" action) starts
   the app that was in front before standby (newest in surface-manager's recents) ~1-2 s before
   power reports Active, so it can show briefly before the watcher steps in. Tried and dropped:

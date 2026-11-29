@@ -17,7 +17,7 @@ haven't tried. On the TV it shows up as **TV Home** (its old name).
 - Rows of app tiles (Streaming, Gaming, Other). Arrow keys and the Magic Remote pointer both work.
 - A tile can open an app or HDMI input, call a Home Assistant webhook, or both. It can also POST to any URL as it opens (e.g. an ESPHome HDMI switch).
 - Clock, weather, calendar, bin day and "now playing" (Yamaha MusicCast) tiles. They're all plugins, so delete the folder if you don't want one.
-- Opens when the TV turns on, and is kept loaded in standby so switching on is quick (rooted TVs).
+- Opens when the TV turns on, and is kept loaded in standby so switching on is quick, and closes apps you've stopped using when memory runs low (rooted TVs).
 - Dims when idle and nudges the screen a pixel or two now and then, to be kind to the OLED.
 - **Rooted TVs only:** edit everything from your phone (scan a QR code on the TV), use the TV's real app icons, and take over the Home button.
 
