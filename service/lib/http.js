@@ -118,7 +118,7 @@ function getApps(cb) {
   luna.lunaCall('luna://com.webos.applicationManager/listLaunchPoints', {}, function (r) {
     var points = (r.launchPoints || []).filter(function (p) { return p && p.id && p.id !== 'net.local.tvhome'; });
     luna.lunaCall('luna://com.webos.service.eim/getAllInputStatus', {}, function (e) {
-      var inputs = (e.devices || []).filter(function (d) { return d.appId && d.label; })
+      var inputs = (e.devices || []).filter(function (d) { return d.appId && d.label && d.appId !== 'net.local.tvhome'; })
         .sort(function (a, b) { return (a.port || 0) - (b.port || 0); })
         .map(function (d) { return { name: d.label, app: d.appId }; });
       var data = {
